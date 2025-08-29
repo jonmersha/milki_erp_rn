@@ -1,29 +1,38 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { Slot, useRouter } from 'expo-router';
+import React, { useContext, useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import CustomHeader from '../components/Header';
+import { AuthContext, AuthProvider } from '../context/AuthContext';
 
-import { useColorScheme } from '@/hooks/useColorScheme';
+function RootLayoutContent() {
+  const { user, logout } = useContext(AuthContext);
+  const router = useRouter();
+  const [ready, setReady] = useState(false); // track when layout is ready
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  const [loaded] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
-  });
-
-  if (!loaded) {
-    // Async font loading only occurs in development.
-    return null;
-  }
+  // Always render Slot immediately
+  useEffect(() => {
+    if (user === null) {
+      // Delay navigation until after mount
+      setTimeout(() => router.replace('/screens/LoginScreen'), 0);
+    } else {
+      setReady(true);
+    }
+  }, [user, router]);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="+not-found" />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <View style={{ flex: 1 }}>
+      
+      {user && <CustomHeader title="My App" userName={user.username} onLogout={logout} />}
+      <Slot /> 
+      {!ready && <ActivityIndicator style={{ position: 'absolute', top: '50%', left: '50%' }} />}
+    </View>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <RootLayoutContent />
+    </AuthProvider>
   );
 }
